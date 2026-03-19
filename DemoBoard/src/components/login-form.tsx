@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { createClient } from "@/utils/supabase/client";
 import { loginSchema, type LoginInput } from "@/lib/validations/auth";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,12 +26,20 @@ export function LoginForm({ onToggleView }: { onToggleView: () => void }) {
   });
 
   async function onSubmit(data: LoginInput) {
-    // Mock login by setting a dummy cookie, then redirect
-    document.cookie = "auth_token=dummy_token; path=/; max-age=3600";
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithPassword({
+      email: data.email,
+      password: data.password,
+    });
+
+    if (error) {
+      toast.error("로그인 실패", { description: error.message });
+      return;
+    }
+
     toast.success("로그인 성공!", { description: "대시보드로 이동합니다." });
-    setTimeout(() => {
-      router.push("/dashboard");
-    }, 1500);
+    router.push("/dashboard");
+    router.refresh();
   }
 
   return (
